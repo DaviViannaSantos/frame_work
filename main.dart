@@ -1,165 +1,282 @@
 import 'package:flutter/material.dart';
+import 'dart:math' as math;
 
 void main() {
-  runApp(const MeuApp());
+  runApp(const MoodApp());
 }
 
-class MeuApp extends StatelessWidget {
-  const MeuApp({super.key});
+class MoodApp extends StatelessWidget {
+  const MoodApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: TelaLogin(),
+      title: 'Mood App',
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+      ),
+      home: const MoodHomeScreen(),
     );
   }
 }
 
-class TelaLogin extends StatefulWidget {
-  const TelaLogin({super.key});
+class MoodData {
+  final String name;
+  final String text;
+  final String extraMessage;
+  final IconData icon;
+  final Color color;
+  final double size;
+  final double borderRadius;
+  final String sceneType;
 
-  @override
-  State<TelaLogin> createState() => _TelaLoginState();
+  const MoodData({
+    required this.name,
+    required this.text,
+    required this.extraMessage,
+    required this.icon,
+    required this.color,
+    required this.size,
+    required this.borderRadius,
+    required this.sceneType,
+  });
 }
 
-class _TelaLoginState extends State<TelaLogin> {
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _senhaController = TextEditingController();
-  String _mensagemErro = '';
+class MoodHomeScreen extends StatefulWidget {
+  const MoodHomeScreen({super.key});
 
-  void _validar() {
-    String email = _emailController.text;
-    String senha = _senhaController.text;
+  @override
+  State<MoodHomeScreen> createState() => _MoodHomeScreenState();
+}
 
+class _MoodHomeScreenState extends State<MoodHomeScreen> {
+  final List<MoodData> _moods = [
+    const MoodData(
+      name: 'Feliz',
+      text: 'Hoje estou feliz!',
+      extraMessage: 'Que bom ver essa energia positiva! Sorria para o mundo!',
+      icon: Icons.sentiment_very_satisfied_rounded,
+      color: Colors.amber,
+      size: 180.0,
+      borderRadius: 40.0,
+      sceneType: 'feliz',
+    ),
+    const MoodData(
+      name: 'Calmo',
+      text: 'Momento de tranquilidade.',
+      extraMessage: 'Respire fundo. Sinta a paz e o controle do seu momento.',
+      icon: Icons.cloud_queue_rounded,
+      color: Colors.lightBlue,
+      size: 140.0,
+      borderRadius: 100.0,
+      sceneType: 'calmo',
+    ),
+    const MoodData(
+      name: 'Animado',
+      text: 'Energia total!',
+      extraMessage: 'Você está imparável hoje! Vá e conquiste seus objetivos!',
+      icon: Icons.bolt_rounded,
+      color: Colors.orangeAccent,
+      size: 220.0,
+      borderRadius: 16.0,
+      sceneType: 'animado',
+    ),
+  ];
+
+  int? _currentMoodIndex;
+  bool _showExtraAndScene = false;
+
+  void _selectMood(int index) {
     setState(() {
-      if (email.isEmpty) {
-        _mensagemErro = "Digite seu email";
-      } else if (!email.contains('@')) {
-        _mensagemErro = "Digite um email válido";
-      } else if (senha.isEmpty) {
-        _mensagemErro = "Digite sua senha";
-      } else {
-        _mensagemErro = '';
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const TelaHome()),
-        );
+      _showExtraAndScene = false;
+      _currentMoodIndex = index;
+    });
+
+    Future.delayed(const Duration(milliseconds: 400), () {
+      if (mounted) {
+        setState(() {
+          _showExtraAndScene = true;
+        });
       }
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final hasSelected = _currentMoodIndex != null;
+    final currentMood = hasSelected ? _moods[_currentMoodIndex!] : null;
+
     return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.login),
-            const Text("Login"),
-            const Text("Insira seus dados para entrar"),
-            TextField(controller: _emailController, decoration: const InputDecoration(hintText: 'Email')),
-            TextField(controller: _senhaController, decoration: const InputDecoration(hintText: 'Senha')),
-            Text(_mensagemErro, style: const TextStyle(color: Colors.red)),
-            ElevatedButton(onPressed: _validar, child: const Text("Entrar")),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.push(context, MaterialPageRoute(builder: (context) => const TelaCadastro()));
-              },
-              child: const Text("Criar conta"),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const Text(
+                  'Mood App',
+                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Como você está se sentindo agora? Escolha um humor abaixo.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16, color: Colors.grey),
+                ),
+                const SizedBox(height: 30),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: List.generate(_moods.length, (index) {
+                    final isSelected = _currentMoodIndex == index;
+                    return ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isSelected ? _moods[index].color : Colors.grey[200],
+                        foregroundColor: isSelected ? Colors.white : Colors.black87,
+                        elevation: isSelected ? 4 : 1,
+                      ),
+                      onPressed: () => _selectMood(index),
+                      child: Text(_moods[index].name),
+                    );
+                  }),
+                ),
+                const SizedBox(height: 40),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 600),
+                  curve: Curves.easeInOutBack,
+                  width: currentMood?.size ?? 120.0,
+                  height: currentMood?.size ?? 120.0,
+                  decoration: BoxDecoration(
+                    color: currentMood?.color ?? Colors.grey[300],
+                    borderRadius: BorderRadius.circular(currentMood?.borderRadius ?? 20.0),
+                    boxShadow: [
+                      BoxShadow(
+                        color: (currentMood?.color ?? Colors.grey).withOpacity(0.4),
+                        blurRadius: 15,
+                        spreadRadius: 2,
+                      )
+                    ],
+                  ),
+                  child: Center(
+                    child: Icon(
+                      currentMood?.icon ?? Icons.emoji_emotions_outlined,
+                      size: (currentMood?.size ?? 120.0) * 0.45,
+                      color: hasSelected ? Colors.white : Colors.grey[600],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  currentMood?.text ?? 'Selecione um humor acima!',
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                AnimatedOpacity(
+                  opacity: _showExtraAndScene ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 500),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: (currentMood?.color ?? Colors.transparent).withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      currentMood?.extraMessage ?? '',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 16, fontStyle: FontStyle.italic),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 30),
+                AnimatedOpacity(
+                  opacity: _showExtraAndScene ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 500),
+                  child: _buildScene(currentMood?.sceneType),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
-}
 
-class TelaCadastro extends StatefulWidget {
-  const TelaCadastro({super.key});
+  Widget _buildScene(String? type) {
+    if (type == null) return const SizedBox.shrink();
 
-  @override
-  State<TelaCadastro> createState() => _TelaCadastroState();
-}
-
-class _TelaCadastroState extends State<TelaCadastro> {
-  final TextEditingController _nomeController = TextEditingController();
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _senhaController = TextEditingController();
-  final TextEditingController _confirmarController = TextEditingController();
-  String _mensagem = '';
-
-  void _validar() {
-    String nome = _nomeController.text;
-    String email = _emailController.text;
-    String senha = _senhaController.text;
-    String confirmar = _confirmarController.text;
-
-    setState(() {
-      if (nome.isEmpty) {
-        _mensagem = "Digite seu nome";
-      } else if (email.isEmpty) {
-        _mensagem = "Digite seu email";
-      } else if (!email.contains('@')) {
-        _mensagem = "Digite um email válido";
-      } else if (senha.isEmpty) {
-        _mensagem = "Digite sua senha";
-      } else if (senha.length < 6) {
-        _mensagem = "A senha precisa ter pelo menos 6 caracteres";
-      } else if (confirmar != senha) {
-        _mensagem = "As senhas não são iguais";
-      } else {
-        _mensagem = "Cadastro realizado com sucesso!";
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("Cadastro")),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.person),
-            const Text("Criar Conta"),
-            TextField(controller: _nomeController, decoration: const InputDecoration(hintText: 'Nome')),
-            TextField(controller: _emailController, decoration: const InputDecoration(hintText: 'Email')),
-            TextField(controller: _senhaController, decoration: const InputDecoration(hintText: 'Senha')),
-            TextField(controller: _confirmarController, decoration: const InputDecoration(hintText: 'Confirmar Senha')),
-            Text(_mensagem, style: const TextStyle(color: Colors.red)),
-            ElevatedButton(onPressed: _validar, child: const Text("Cadastrar")),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text("Voltar para Login"),
-            ),
-          ],
-        ),
+    return Container(
+      height: 150,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.grey[200]!),
       ),
-    );
-  }
-}
-
-class TelaHome extends StatelessWidget {
-  const TelaHome({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("Home"), automaticallyImplyLeading: false),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Stack(
+          alignment: Alignment.center,
           children: [
-            const Icon(Icons.home),
-            const Text("Bem-vindo!"),
-            const Text("Login realizado com sucesso."),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text("Sair"),
-            ),
+            if (type == 'feliz') ...[
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.0, end: 2 * math.pi),
+                duration: const Duration(seconds: 6),
+                child: const Icon(Icons.wb_sunny_rounded, color: Colors.amber, size: 80),
+                builder: (context, value, child) {
+                  return Transform.rotate(
+                    angle: value,
+                    child: child,
+                  );
+                },
+              ),
+              const Positioned(top: 20, left: 40, child: Icon(Icons.star, color: Colors.amberAccent, size: 20)),
+              const Positioned(bottom: 20, right: 40, child: Icon(Icons.star, color: Colors.amberAccent, size: 20)),
+            ],
+            if (type == 'calmo') ...[
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: -50.0, end: 250.0),
+                duration: const Duration(seconds: 8),
+                builder: (context, value, child) {
+                  return Stack(
+                    children: [
+                      Positioned(
+                        left: value,
+                        top: 30,
+                        child: Icon(Icons.cloud, color: Colors.blue[100], size: 50),
+                      ),
+                      Positioned(
+                        right: value - 50,
+                        bottom: 30,
+                        child: Icon(Icons.cloud, color: Colors.blue[50], size: 60),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ],
+            if (type == 'animado') ...[
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.8, end: 1.2),
+                duration: const Duration(milliseconds: 500),
+                builder: (context, value, child) {
+                  return Transform.scale(
+                    scale: value,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: const [
+                        Icon(Icons.bolt, color: Colors.orange, size: 45),
+                        Icon(Icons.flash_on, color: Colors.amber, size: 60),
+                        Icon(Icons.bolt, color: Colors.orange, size: 45),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
           ],
         ),
       ),
